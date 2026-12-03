@@ -1,9 +1,24 @@
 {
   "name": "dsh-android-shell",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Run DSH shell commands on the Android host instead of the Linux container, through the shared PID namespace and KernelSU's mount namespace.",
+  "version": "0.1.1",
+  "description": "DSH for Android plugin: run DeepSeek Harness shell commands on the rooted Android host (KernelSU/Magisk) instead of the Linux container, through the shared PID namespace and the host mount namespace.",
   "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "XanderRiver",
+    "url": "https://github.com/XanderRiver"
+  },
+  "homepage": "https://github.com/XanderRiver/dsh-android-shell",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XanderRiver/dsh-android-shell.git"
+  },
+  "bugs": {
+    "url": "https://github.com/XanderRiver/dsh-android-shell/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",
@@ -14,14 +29,27 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "assets/icon-180.png",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.js",
+    "icon": "node tools/make-icon.mjs"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
+    "dsh-for-android",
+    "deepseek-harness",
     "android",
-    "adbd",
-    "kernelSU"
+    "kernelsu",
+    "magisk",
+    "nsenter",
+    "terminal",
+    "container"
   ],
   "dsh": {
     "bundle": {

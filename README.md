@@ -1,10 +1,17 @@
 # dsh-android-shell
 
-让 DeepSeek Harness 的 shell 命令**直接落到 Android 主机上执行**，而不是只落在 DSH 所在的 Linux 容器里。
+> **DSH for Android 插件** —— 让 DeepSeek Harness 的 shell 命令**直接落到 Android 主机上执行**，而不是只落在 DSH 所在的 Linux 容器里。
+> A DSH for Android plugin: run DeepSeek Harness shell commands on the rooted Android host instead of the Linux container.
+
+[![CI](https://github.com/XanderRiver/dsh-android-shell/actions/workflows/ci.yml/badge.svg)](https://github.com/XanderRiver/dsh-android-shell/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3ddc84.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.1-0d172a.svg)](CHANGELOG.md)
 
 - 插件名：`dsh-android-shell`（bundle 行 id：`android-shell`）
-- 版本：0.1.0
-- 适用：Android 设备（KernelSU / Magisk root）+ 容器内以 root 运行的 DSH；已验证 OPD2413 / Android 16 / KernelSU
+- 版本：0.1.1
+- 适用：**DSH for Android** —— DSH 跑在 Android 设备上的 Docker/Podman 容器里，且容器内是 root；
+  Android 侧需 root（KernelSU / Magisk），保留 `CAP_SYS_ADMIN`（`nsenter -m` 所需）
+- 已验证：OPD2413 / Android 16 / KernelSU，DSH Web profile（`ctx.shell` 由 `dsh-bash-sandbox` 提供）
 
 ## 解决什么问题
 
@@ -21,7 +28,7 @@ nsenter -t 1 -m -- /system/bin/sh -c '<command>'
 
 ## 工作原理
 
-插件在 `apply` 里包装已挂载的 `ctx.shell.execute`（`dsh-bash-local`/`dsh-bash-sandbox` 的实例方法）：
+插件在 `apply` 里包装已挂载的 `ctx.shell.execute`（`dsh-bash-local` / `dsh-bash-sandbox` 的实例方法）：
 
 1. 模型调用内置 `bash` 工具 → `dsh-tool-bash` 调 `ctx.shell.resolve(...)` 后调 `ctx.shell.execute(spec)`；
 2. 插件把 `spec.command` 改写为
@@ -44,6 +51,13 @@ nsenter -t 1 -m -- /system/bin/sh -c '<command>'
 | 幂等/可热重载 | 用 `Symbol.for('dsh-android-shell/original')` 保存原方法，重复 apply 不会套娃，dispose 精确还原 |
 
 ## 安装
+
+### 插件市场（dsh-market）
+
+条目提交到 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 后，可在
+dsh-market 客户端里搜索 `dsh-android-shell` 一键安装。在未收录前，用下面的本地安装方式。
+
+### 本地安装
 
 ```text
 plugin_manager(action: "install_bundle", target: "/data/dsh-workspace/dsh-android-shell")
@@ -93,13 +107,37 @@ bundle 默认 `target: android`。需要改配置时二选一：
 安装后让模型执行（或直接用对应工具）：
 
 ```bash
-getprop ro.product.model        # 期望：OPD2413（设备型号）
+getprop ro.product.model         # 期望：OPD2413（设备型号）
 getprop ro.build.version.release # 期望：16
-pm list packages | head         # 期望：列出 Android 包
-id -u                           # 期望：0（Android 侧 root）
+pm list packages | head          # 期望：列出 Android 包
+id -u                            # 期望：0（Android 侧 root）
 ```
 
 再用 `container_bash` 执行 `uname -a` 应看到容器内核（同一内核，但 OS 是 Ubuntu），确认两侧可切换。
+
+## 测试与 CI
+
+```bash
+npm test        # 11 个离线用例，mock shell executor，不需要 Android / nsenter / DSH 运行时
+npm run check   # node --check index.js
+npm run icon    # 重新生成 assets/icon-180.png（无依赖）
+```
+
+CI 在 Node 20/22 上跑语法检查、单测和 bundle manifest 校验，见 `.github/workflows/ci.yml`。
+
+## 目录结构
+
+```text
+index.js              插件实现（ctx.shell 桥接 + 两个工具 + 提示词）
+cordis.patch.yml      bundle 行声明
+package.json          npm / DSH bundle 元数据
+locale/{en,zh}.json   插件市场展示文案（meta.title / meta.detail）
+icon.svg              矢量图标
+assets/icon-180.png   栅格图标（市场条目用，由 tools/make-icon.mjs 生成）
+test/                 node:test 离线用例
+tools/make-icon.mjs   零依赖 PNG 生成器
+.github/workflows/    CI
+```
 
 ## 限制与注意
 
@@ -110,6 +148,19 @@ id -u                           # 期望：0（Android 侧 root）
 - **文件工具仍看容器视图**：`read`/`write`/`grep`/`glob` 是容器进程，只看到容器可见路径（`/data/dsh-workspace` 两边共享）。
 - 若 `nsenter` 缺失，插件不接管 `bash`（保持容器行为），只提示并保留 `container_bash`。
 
+## 安全
+
+本插件会把模型命令以 uid 0 交给 Android 内核执行——这是它的目标，不是漏洞。边界、默认值与上报方式见 [SECURITY.md](SECURITY.md)。
+
+## 贡献
+
+欢迎 issue / PR。改动 `index.js` 前请先跑 `npm test`；新增配置项请同步 README 配置表与 CHANGELOG。
+
 ## 版本记录
 
+- 0.1.1（2026-12-04）：补全 LICENSE、SECURITY、CHANGELOG、离线单测与 CI、栅格图标、npm 元数据，明确 “DSH for Android” 定位。
 - 0.1.0（2026-12-04）：首个版本。`ctx.shell.execute` 桥接、`android_bash`/`container_bash`、系统提示词、工作目录回退、热重载幂等。
+
+## License
+
+[MIT](LICENSE) © 2026 XanderRiver
