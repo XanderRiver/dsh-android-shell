@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Android shell bridge",
+    "description": "Runs the bash tool's commands on the Android host (mount-namespace bridge via nsenter) instead of the Linux container, and adds android_bash / container_bash tools."
+  }
+}

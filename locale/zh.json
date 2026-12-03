@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Android 命令直连",
+    "description": "让 bash 工具的命令通过挂载命名空间桥接到 Android 主机执行（绕过 Linux 容器），并提供 android_bash / container_bash 两个工具。"
+  }
+}

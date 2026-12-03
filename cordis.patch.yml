@@ -1,0 +1,11 @@
+# dsh-android-shell — bundle patch.
+#
+# The container and Android share the PID namespace but not the mount
+# namespace: `nsenter -t 1 -m -- /system/bin/sh -c '<cmd>'` runs the command
+# on Android while /data (and therefore the workspace) stays the same
+# directory. `target: android` makes the built-in `bash` tool use that bridge.
+- insert:
+    - id: android-shell
+      name: dsh-android-shell
+      config:
+        target: android
